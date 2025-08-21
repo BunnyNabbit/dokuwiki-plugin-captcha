@@ -62,6 +62,9 @@ class helper_plugin_captcha extends Plugin
         } elseif ($this->getConf('mode') == 'question') {
             $code = ''; // not used
             $text = $this->getConf('question');
+        } elseif ($this->getConf('mode') == 'imagegrid') {
+            $text = "Click on the animals with this body part.";
+            $code = $this->generateImageGridCode($this->fixedIdent(), $rand);
         } else {
             $code = $this->generateCaptchaCode($this->fixedIdent(), $rand);
             $text = $this->getLang('fillcaptcha');
@@ -100,6 +103,9 @@ class helper_plugin_captcha extends Plugin
             case 'figlet':
                 $out .= $this->htmlFiglet($code);
                 break;
+            case 'imagegrid':
+                $out .= $this->htmlImageGrid($code);
+                break;
         }
         $out .= ' <input type="text" size="' . $txtlen . '" name="' . $this->field_in . '" class="edit" /> ';
 
@@ -135,6 +141,8 @@ class helper_plugin_captcha extends Plugin
             $code = $code[1];
         } elseif ($this->getConf('mode') == 'question') {
             $code = $this->getConf('answer');
+        } elseif ($this->getConf('mode') == 'imagegrid') {
+            $code = $this->generateImageGridCode($this->fixedIdent(), $rand);
         } else {
             $code = $this->generateCaptchaCode($this->fixedIdent(), $rand);
         }
@@ -245,6 +253,44 @@ class helper_plugin_captcha extends Plugin
         $task = $num[0] . (($op < 0) ? '-' : '+') . $num[1] . '= ';
 
         return [$task, $res];
+    }
+
+     protected function generateGridNumber($ident, $rand, $iteration)
+    {
+        $numbers = hexdec(substr(md5($ident . $rand . $iteration), 5, 5));
+        return floor($numbers % 3) + 1; // 1-3
+    }
+
+    /**
+     * Generate an image grid code with two correct cells based on the given data
+     *
+     * @param string $ident the fixed part, any string
+     * @param float  $rand  some random number between 0 and 1
+     * @return string the code (two correct cells, e.g. "1,1.2,2")
+     */
+    protected function generateImageGridCode($ident, $rand)
+    {
+        $cells = [];
+        $iterations = 0;
+        // generate at least two correct random cells
+        while (count($cells) < 2) {
+            $cell = $this->generateGridNumber($ident, $rand, $iterations) . ',' . $this->generateGridNumber($ident, $rand, $iterations + 1);
+            if (!in_array($cell, $cells)) {
+                $cells[] = $cell;
+            }
+            $iterations += 2;
+        }
+        $orderedCells = [];
+        // normalize order
+        for ($x = 1; $x <= 3; $x++) {
+            for ($y = 1; $y <= 3; $y++) {
+                $cell = "$x,$y";
+                if (in_array($cell, $cells)) {
+                    $orderedCells[] = $cell;
+                }
+            }
+        }
+        return implode('.', $orderedCells);
     }
 
     // endregion
@@ -446,6 +492,43 @@ class helper_plugin_captcha extends Plugin
             msg('Failed to load figlet.flf font file. CAPTCHA broken', -1);
         }
         return 'FAIL';
+    }
+
+    /**
+     * The HTML to show an 3x3 image grid captcha
+     *
+     * @param string $code the code to display (two correct cells, e.g. "1,1.2,2")
+     * @return string
+     */
+    protected function htmlImageGrid($code)
+    {
+        $sample = "sample.webp";
+        $correct = ["0.webp", "1.webp"];
+        $incorrect = ["2.webp", "3.webp", "4.webp", "5.webp", "6.webp", "7.webp", "8.webp", "9.webp"];
+        $cells = explode('.', $code);
+        $out = '<div class="captcha-cell-wrapper"><br>';
+        $sampleImage = DOKU_BASE . 'lib/plugins/captcha/images/' . $sample;
+        $out .= sprintf(
+            '<img class="captcha-sample" src="%s" alt="CAPTCHA sample image." /><br>',
+            $sampleImage
+        );
+        for ($x = 1; $x <= 3; $x++) {
+            for ($y = 1; $y <= 3; $y++) {
+                $cell = $x . ',' . $y;
+                $class = '';
+                if (in_array($cell, $cells)) {
+                    $class = ' selected';
+                }
+                $img = DOKU_BASE . 'lib/plugins/captcha/images/' . ($class ? $correct[array_rand($correct)] : $incorrect[array_rand($incorrect)]);
+                $out .= sprintf(
+                    '<img class="captcha-cell" src="%s" alt="CAPTCHA cell." value="%s" />',
+                    $img,
+                    $cell
+                );
+            }
+        }
+        $out .= '</div>';
+        return $out;
     }
 
     // endregion

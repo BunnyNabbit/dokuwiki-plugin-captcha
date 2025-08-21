@@ -28,4 +28,44 @@ jQuery(function () {
             });
         }
     }
+
+    /**
+     * Add a 3x3 grid CAPTCHA
+     */
+    var $grid = $wrap.find('.captcha-cell-wrapper');
+    if ($grid.length) {
+        var $cells = $grid.find('.captcha-cell');
+        var $input = $wrap.find('input[type=text]').first();
+        var $submit = $wrap.find('button[type=submit]');
+
+        // Add click handler to cells
+        $cells.click(function () {
+            var $cell = jQuery(this);
+            if ($cell.hasClass('selected')) {
+                $cell.removeClass('selected');
+            } else {
+                $cell.addClass('selected');
+            }
+            updateInput();
+        });
+
+        // Update input value based on selected cells
+        function updateInput() {
+            var selected = [];
+            $cells.each(function () {
+                if (jQuery(this).hasClass('selected')) {
+                    selected.push(jQuery(this).attr("value"));
+                }
+            });
+            $input.val(selected.join('.'));
+        }
+
+        // Handle form submission
+        $submit.click(function (e) {
+            if ($input.val().trim() === '') {
+                e.preventDefault();
+                alert('Please select at least one cell.');
+            }
+        });
+    }
 });

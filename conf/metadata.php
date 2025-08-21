@@ -18,6 +18,7 @@ $meta['mode'] = array(
         'svg',
         'svgaudio',
         'figlet',
+        'imagegrid',
     ),
 );
 $meta['forusers'] = array('onoff');

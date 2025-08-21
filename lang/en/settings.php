@@ -15,6 +15,7 @@ $lang['mode_o_audio'] = "Image+Audio (better accessibility)";
 $lang['mode_o_svg'] = "SVG (bad accessibility, readable)";
 $lang['mode_o_svgaudio'] = "SVG+Audio (better accessibility, readable)";
 $lang['mode_o_figlet'] = "Figlet ASCII Art (bad accessibility)";
+$lang['mode_o_imagegrid'] = "Image Grid (bad accessibility)";
 
 $lang['forusers'] = "Use CAPTCHA for logged in users, too?";
 $lang['lettercount'] = "Number of letters to use (3-16). If you increase the amount, be sure to increase the width of the image below as well.";
